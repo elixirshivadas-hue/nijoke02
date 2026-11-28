@@ -164,6 +164,15 @@ main{padding:6px 12px 120px}#t{bottom:110px}
 #side .ni span,#side #av2 span{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #side .fab{justify-self:center;width:58px;height:58px}
 }
+
+/* v10: Orders in bar, menu button on top */
+@media(max-width:899px){
+#side .ni:nth-child(4){display:flex;order:5}#side .ni:nth-child(n+5){display:none}
+#side #av2{display:none}
+#thb,#bell{display:none!important}
+#hm{display:inline-flex!important}
+.tools #hm{background:var(--c)!important;border:1px solid var(--b)!important;border-radius:50%!important;width:44px;box-shadow:none!important}
+}
 </style></head><body>
 <aside id="side"><div class="brand"><div class="lg" id="lg"></div><div class="wm"><b>red<i>Panda</i></b><small>Sales CRM</small></div></div><nav id="nav"></nav><div class="sp"></div><button class="fab" onclick="addCust()" aria-label="New customer"></button><div id="av2" onclick="openDr()"></div><button class="lgn" onclick="loginUI()">Login <small>soon</small></button></aside>
 <div id="wrap"><header id="top"><div class="mb"><span class="dlg" id="mbl"></span><b>red<i>Panda</i></b></div><div class="tt"><h1 id="ttl">Dashboard</h1><div class="sub0" id="sub"></div></div><div class="tools"><input id="gs" placeholder="Search customers…" onkeydown="if(event.key=='Enter'){q=this.value;go('cust')}"><button id="thb" onclick="togTh()"></button><button id="bell" onclick="showOverdue()"><span id="bi"></span><i id="bc"></i></button><button class="p nb" id="nb" onclick="quick()"></button><button id="hm" onclick="openDr()"></button><div id="av"></div></div></header><main id="app"></main></div>
