@@ -232,10 +232,10 @@ let tab='dash',per='today',cr={s:'',e:''},q='',view='All',srt='Recent',fp='Today
 try{th=localStorage.getItem('crm_th')||'auto'}catch(e){}
 const applyTh=()=>{const d=th=='dark'||(th=='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#0f1018':'#f1efec'};
 const setTh=v=>{th=v;try{localStorage.setItem('crm_th',v)}catch(e){}applyTh();R()},togTh=()=>setTh(document.documentElement.dataset.theme=='dark'?'light':'dark');
-const save=()=>{try{localStorage.setItem('crm',JSON.stringify(db))}catch(e){toast('Save failed – export a backup now')}try{qSync()}catch(e){}};
+const save=()=>{try{stamp()}catch(e){}try{localStorage.setItem('crm',JSON.stringify(db))}catch(e){toast('Save failed – export a backup now')}try{qSync()}catch(e){}};
 const toast=m=>{const t=$('#t');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)};
 const me=()=>db.emps.find(e=>e.id==db.me)||db.emps[0],by=()=>me().name;
-const nid=(p,k)=>p+'-'+String(++db.seq[k]).padStart(4,'0'),now=()=>Date.now(),audit=(a,x)=>db.audit.push({at:now(),a,x,by:by()});
+const nid=(p,k)=>p+'-'+DEV+'-'+String(nextSeq(k)).padStart(4,'0'),now=()=>Date.now(),audit=(a,x)=>db.audit.push({at:now(),a,x,by:by()});
 const toMs=v=>v?Date.parse(v.length>10?v+':00+05:30':v+'T00:00:00+05:30'):0;
 const fromMs=(m,d)=>m?new Date(m+IST).toISOString().slice(0,d?10:16):'';
 const fmt=(m,d)=>m?new Date(m).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',...(d?{}:{timeStyle:'short'})}):'—';
@@ -409,7 +409,7 @@ function set(){const lb=db.meta.lastBackup,od=!lb||now()-lb>7*D;
  return`<div class="card"><b class="sh">${ic('user',18)} Working as</b><select onchange="db.me=this.value;done()">${db.emps.map(e=>`<option value="${e.id}"${e.id==db.me?' selected':''}>${esc(e.name)} (${e.role})</option>`).join('')}</select><div class="m" style="margin-top:6px">Your name is saved on every activity, order and change. Roles are labels on this device for now; real access control needs login (next phase).</div></div>
 <div class="card"><b class="sh">${ic('users',18)} Team members</b>${db.emps.map(e=>`<div class="li">${av(e.name)}<div><b>${esc(e.name)}</b><div class="m">${e.role}</div></div></div>`).join('')}<button style="margin-top:8px" onclick="addEmp()">${ic('plus',16)} Add team member</button></div>
 <div class="card"><b class="sh">${ic('sun',18)} Appearance</b><div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button class="${k==th?'on':''}" onclick="setTh('${k}')">${l}</button>`).join('')}</div></div>
-<div class="card"><b class="sh">${ic('upload',18)} Google Sheets sync</b><input id="syu" style="width:100%" placeholder="Web App URL (https://script.google.com/…/exec)" value="${esc(SY.url)}" autocomplete="off"><input id="syk" type="password" placeholder="Secret key" value="${esc(SY.key)}" autocomplete="off" style="margin-top:8px;width:100%"><label class="row" style="margin:10px 0;gap:8px"><input id="sya" type="checkbox" style="width:auto"${SY.auto?' checked':''}> Auto-sync after every change</label><div class="row"><button class="p" onclick="saveSyncCfg()">Save & test</button><button onclick="syncNow(1)">Sync now</button></div><div class="m" id="sys" style="margin-top:8px">${syTxt()}</div></div>
+<div class="card"><b class="sh">${ic('upload',18)} Google Sheets sync</b><input id="syu" style="width:100%" placeholder="Web App URL (https://script.google.com/…/exec)" value="${esc(SY.url)}" autocomplete="off"><input id="syk" type="password" placeholder="Secret key" value="${esc(SY.key)}" autocomplete="off" style="margin-top:8px;width:100%"><label class="row" style="margin:10px 0;gap:8px"><input id="sya" type="checkbox" style="width:auto"${SY.auto?' checked':''}> Auto-sync after every change</label><div class="row"><button class="p" onclick="saveSyncCfg()">Save & test</button><button onclick="syncNow(1)">Sync now</button></div><div class="m" id="sys" style="margin-top:8px">${syTxt()}</div><div class="m" style="margin-top:6px">Device code: <b>${DEV}</b>. Use the same URL and key on every device to keep them in sync.</div></div>
 <div class="card"><b class="sh">${ic('shield',18)} Sign in &amp; PIN</b><div class="row"><button onclick="signOut()">Sign out</button><button onclick="chPin()">Change PIN</button></div><div class="m" style="margin-top:6px">App locks by itself after 2 minutes away.</div></div>
 <div class="card"><b class="sh">${ic('shield',18)} Backup & recovery</b><p class="${od?'red':'green'}" style="margin:0 0 8px"><b>${lb?'Last backup: '+fmt(lb):'No backup taken yet'}</b>${od?' – backup recommended':''}</p><div class="row"><button class="p" onclick="backup()">${ic('download',16)} Backup now</button><button onclick="$('#rf').click()">${ic('upload',16)} Restore</button><button onclick="xl()">${ic('download',16)} Export all (Excel)</button><button onclick="notif()">${ic('bell',16)} Notifications</button></div><input id="rf" type="file" accept=".json" hidden onchange="restore(this.files[0])">
 <p class="m">Restore: tap Restore and choose a backup .json file; your current data is kept once as a safety copy on this device. Data lives only in this browser, so back up weekly. Reminders work only while the page is open and allowed.</p></div>
@@ -435,6 +435,25 @@ function R(keep){if(keep){$('#cl').innerHTML=cl(flt());return}
 setInterval(()=>{try{if(window.Notification&&Notification.permission=='granted'){let ch=0;db.followups.filter(f=>f.status=='Pending'&&f.due<=now()&&!f.notified).forEach(f=>{f.notified=1;ch=1;new Notification('Follow-up due: '+cn(f.cid),{body:f.reason})});if(ch)save()}}catch(e){}},6e4);
 window.addEventListener('offline',()=>toast('Offline – changes still save on this device'));window.addEventListener('online',()=>toast('Back online'));
 
+/* ===== device code, unique IDs, two-device merge ===== */
+const DEV=(()=>{let d='';try{d=localStorage.getItem('crm_dev')||''}catch(e){}if(!/^[A-Z0-9]{2}$/.test(d)){d=Math.random().toString(36).replace(/[^a-z0-9]/g,'').slice(2,4).toUpperCase();while(d.length<2)d+='X';try{localStorage.setItem('crm_dev',d)}catch(e){}}return d})();
+let DS={};try{DS=JSON.parse(localStorage.getItem('crm_dseq')||'{}')}catch(e){}
+function nextSeq(k){DS[k]=Math.max(DS[k]||0,db.seq[k]||0)+1;db.seq[k]=DS[k];try{localStorage.setItem('crm_dseq',JSON.stringify(DS))}catch(e){}return DS[k]}
+(function idMig(){if(db.meta.idv==2)return;db=JSON.parse(JSON.stringify(db).replace(/\b([COKFPA])-(\d{4})\b/g,'$1-'+DEV+'-$2'));db.meta.idv=2;try{localStorage.setItem('crm',JSON.stringify(db))}catch(e){}})();
+const RECS=['customers','orders','followups','plans','complaints'],LH={};
+const hrec=r=>{const u=r._u;delete r._u;const h=JSON.stringify(r);r._u=u;return h};
+RECS.forEach(k=>db[k].forEach(r=>{LH[r.id]=hrec(r)}));
+function stamp(){RECS.forEach(k=>db[k].forEach(r=>{const h=hrec(r);if(LH[r.id]!==h){r._u=now();LH[r.id]=h}else if(r._u===undefined)r._u=0}))}
+const ts=r=>r.created||r.date||r.at||0,byTs=(a,b)=>ts(a)-ts(b)||String(a.id).localeCompare(String(b.id));
+function mergeCloud(cd){
+ RECS.concat(['activities']).forEach(k=>{const m=new Map();(db[k]||[]).forEach(r=>m.set(r.id,r));(cd[k]||[]).forEach(r=>{const x=m.get(r.id);if(!x||(r._u||0)>(x._u||0)){m.set(r.id,r);LH[r.id]=hrec(r)}});db[k]=[...m.values()].sort(byTs)});
+ const em=new Map();(db.emps||[]).forEach(e=>em.set(e.id,e));(cd.emps||[]).forEach(e=>{if(!em.has(e.id))em.set(e.id,e)});db.emps=[...em.values()];
+ const am=new Map();(db.audit||[]).concat(cd.audit||[]).forEach(a=>am.set(a.at+'|'+a.a+'|'+a.x,a));db.audit=[...am.values()].sort((a,b)=>a.at-b.at).slice(-2000);
+ for(const k in (cd.seq||{}))db.seq[k]=Math.max(db.seq[k]||0,cd.seq[k]||0)}
+function blobStr(){const o={};RECS.concat(['activities']).forEach(k=>o[k]=[...db[k]].sort(byTs));o.emps=[...db.emps].sort((a,b)=>String(a.id).localeCompare(String(b.id)));o.audit=[...db.audit].sort((a,b)=>a.at-b.at||String(a.a).localeCompare(String(b.a))).slice(-2000);o.seq=db.seq;return JSON.stringify(o)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SY.auto&&SY.url&&SY.key)syncNow()});
+setInterval(()=>{if(!document.hidden&&SY.auto&&SY.url&&SY.key)syncNow()},9e4);
+
 /* ===== Google Sheets sync ===== */
 let SY={url:'',key:'',auto:1,last:0,err:''};try{SY={...SY,...JSON.parse(localStorage.getItem('crm_sync')||'{}')}}catch(e){}
 const saveSY=()=>{try{localStorage.setItem('crm_sync',JSON.stringify(SY))}catch(e){}};
@@ -449,13 +468,23 @@ function sheetRows(){
  const L=db.plans.map(p=>[p.id,p.cid,cn(p.cid),p.name,p.start,p.end,p.amount,p.pay||'',p.status,p.created,p.by||'']);
  const K=db.complaints.map(k=>[k.id,k.cid,cn(k.cid),k.oid||'',k.cat||'',k.desc||'',k.pri||'',k.who||'',k.status,k.at]);
  return{Orders:O,Payments:P,Customers:C,Followups:F,Plans:L,Complaints:K}}
+async function cloudCall(b){const r=await fetch(SY.url,{method:'POST',body:JSON.stringify({key:SY.key,...b})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Rejected');return j}
 async function syncNow(manual){
  if(!SY.url||!SY.key){if(manual)toast('Add the Web App URL and secret key first');return}
  if(syBusy){syDirty=1;return}
- syBusy=1;syDirty=0;
- try{const r=await fetch(SY.url,{method:'POST',body:JSON.stringify({key:SY.key,action:'sync',tables:sheetRows()})});const j=await r.json();if(!j.ok)throw new Error(j.error||'Rejected');SY.last=now();SY.err='';if(manual)toast('Synced to Google Sheet')}
- catch(e){SY.err=String(e.message||e);syDirty=1;if(manual)toast('Sync failed: '+SY.err)}
- syBusy=0;saveSY();syUi()}
+ syBusy=1;syDirty=0;let changed=0;
+ try{
+  stamp();
+  const c=await cloudCall({action:'load'});
+  if(!('data' in c))throw new Error('Update Code.gs in Apps Script and Deploy a new version');
+  if(c.data){const before=blobStr();mergeCloud(JSON.parse(c.data));if(blobStr()!==before){changed=1;try{localStorage.setItem('crm',JSON.stringify(db))}catch(e){}}}
+  const mine=blobStr();
+  if(mine!==c.data)await cloudCall({action:'save',data:mine});
+  await cloudCall({action:'sync',tables:sheetRows()});
+  SY.last=now();SY.err='';if(manual)toast(changed?'Synced – new data from your other device':'Synced to Google Sheet')
+ }catch(e){SY.err=String(e.message||e);syDirty=1;if(manual)toast('Sync failed: '+SY.err)}
+ syBusy=0;saveSY();syUi();
+ if(changed){const a=document.activeElement,t=a&&a.tagName;if($('#modal').hidden&&t!='INPUT'&&t!='TEXTAREA'&&t!='SELECT')R()}}
 const qSync=()=>{if(!SY.auto||!SY.url||!SY.key)return;clearTimeout(syT);syT=setTimeout(()=>syncNow(),4000)};
 function saveSyncCfg(){SY.url=$('#syu').value.trim();SY.key=$('#syk').value.trim();SY.auto=$('#sya').checked?1:0;saveSY();syncNow(1)}
 setInterval(()=>{if(syDirty&&SY.auto)syncNow()},12e4);window.addEventListener('online',()=>{if(SY.auto&&SY.url)syncNow()});
